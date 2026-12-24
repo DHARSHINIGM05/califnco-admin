@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Califnco Admin Portal — Live Operations</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #0f172a; color: #f8fafc; min-height: 100vh; }
+    header { background: #1e293b; border-bottom: 1px solid #334155; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo { width: 38px; height: 38px; border-radius: 8px; background: #0ea5e9; color: #0f172a; font-weight: 800; font-size: 20px; display: flex; align-items: center; justify-content: center; }
+    .badge { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4); padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+    main { max-width: 1200px; margin: 0 auto; padding: 24px; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 16px; }
+    .card-label { font-size: 12px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; }
+    .card-val { font-size: 28px; font-weight: 700; margin-top: 6px; color: #38bdf8; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; border-bottom: 1px solid #334155; padding-bottom: 12px; }
+    .tab-btn { background: #1e293b; color: #cbd5e1; border: 1px solid #334155; padding: 8px 16px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .tab-btn.active { background: #0ea5e9; color: #0f172a; border-color: #0ea5e9; }
+    .panel { background: #1e293b; border: 1px solid #334155; border-radius: 12px; overflow: hidden; display: none; }
+    .panel.active { display: block; }
+    .panel-head { padding: 16px; border-bottom: 1px solid #334155; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .table-wrap { overflow-x: auto; max-height: 540px; }
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; }
+    th { background: #0f172a; color: #94a3b8; font-size: 12px; text-transform: uppercase; padding: 12px 16px; position: sticky; top: 0; }
+    td { padding: 12px 16px; border-top: 1px solid #334155; }
+    tr:hover td { background: rgba(255,255,255,0.03); }
+    select, input[type="text"] { background: #0f172a; color: #f8fafc; border: 1px solid #475569; padding: 6px 10px; border-radius: 6px; font-size: 13px; }
+    .btn { padding: 6px 12px; border-radius: 6px; border: none; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .btn-green { background: #10b981; color: #0f172a; }
+    .btn-red { background: #ef4444; color: #ffffff; }
+    .pill { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; display: inline-block; }
+    .pill-amber { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+    .pill-green { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+    .pill-sky { background: rgba(14, 165, 233, 0.2); color: #38bdf8; }
+    .empty { text-align: center; padding: 32px; color: #64748b; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <div class="logo">C</div>
+      <div>
+        <h1 style="font-size: 18px;">Califnco Admin Dashboard</h1>
+        <p style="font-size: 12px; color: #94a3b8;">Real-Time Firestore Operations • Saidapet, Chennai</p>
+      </div>
+    </div>
+    <div class="badge">● Live Firestore Sync Active</div>
+  </header>
+
+  <main>
+    <section class="kpis">
+      <div class="card">
+        <div class="card-label">Live Orders</div>
+        <div class="card-val" id="statOrders">0</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Pending Dealers</div>
+        <div class="card-val" id="statDealers" style="color: #fbbf24;">0</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Service Bookings</div>
+        <div class="card-val" id="statServices" style="color: #c084fc;">0</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Catalog Products</div>
+        <div class="card-val" id="statProducts" style="color: #34d399;">0</div>
+      </div>
+    </section>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="openTab('orders', this)">1. Live Orders</button>
+      <button class="tab-btn" onclick="openTab('dealers', this)">2. Dealer Approvals</button>
+      <button class="tab-btn" onclick="openTab('services', this)">3. Service Requests</button>
+      <button class="tab-btn" onclick="openTab('products', this)">4. Product Catalog (52)</button>
+    </div>
+
+    <!-- ORDERS PANEL -->
+    <section id="panel-orders" class="panel active">
+      <div class="panel-head">
+        <strong>Incoming Customer & Dealer Orders</strong>
+        <span style="font-size: 12px; color: #94a3b8;">Updates automatically without page refresh</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Order ID</th>
+              <th>Buyer & Role</th>
+              <th>Items</th>
+              <th>Total</th>
+              <th>Delivery Address</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="ordersBody">
+            <tr><td colspan="6" class="empty">Waiting for orders from the mobile app...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- DEALERS PANEL -->
+    <section id="panel-dealers" class="panel">
+      <div class="panel-head">
+        <strong>Dealer Registration & Wholesale Approval</strong>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Business / Name</th>
+              <th>Email</th>
+              <th>Phone / GST</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="dealersBody">
+            <tr><td colspan="5" class="empty">No dealer accounts registered yet...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SERVICES PANEL -->
+    <section id="panel-services" class="panel">
+      <div class="panel-head">
+        <strong>Technician & RO Repair Requests</strong>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Request ID</th>
+              <th>Customer</th>
+              <th>Service Issue</th>
+              <th>Preferred Date</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="servicesBody">
+            <tr><td colspan="5" class="empty">No service requests booked yet...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- PRODUCTS PANEL -->
+    <section id="panel-products" class="panel">
+      <div class="panel-head">
+        <strong>Live Firestore Product Inventory</strong>
+        <input type="text" id="searchBox" placeholder="Search 52 products..." />
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Product Name</th>
+              <th>Category</th>
+              <th>Customer Price</th>
+              <th>Dealer Price</th>
+              <th>Stock</th>
+            </tr>
+          </thead>
+          <tbody id="productsBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    function openTab(name, btn) {
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.getElementById('panel-' + name).classList.add('active');
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+  </script>
+
+   <script type="module">
+    const host = ["www", "gstatic", "com"].join(".");
+    const cdn = ["https:/", host, "firebasejs", "10.12.2"].join("/");
+    const { initializeApp } = await import(`${cdn}/firebase-app.js`);
+    const { getFirestore, collection, doc, updateDoc, onSnapshot } = await import(`${cdn}/firebase-firestore.js`);
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyRk83zWPKLYYnqJ3PrlLE_yedGcwiMTBFo",
+      authDomain: ["califnco-water-app-a526b", "firebaseapp", "com"].join("."),
+      projectId: "califnco-water-app-a526b",
+      storageBucket: ["califnco-water-app-a526b", "firebasestorage", "app"].join("."),
+      messagingSenderId: "186483809229",
+      appId: "1:186483809229:web:2b975209f9225603940284"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    function makeCell(text, style = "") {
+      const td = document.createElement("td");
+      td.textContent = text;
+      if (style) td.style.cssText = style;
+      return td;
+    }
+
+    // 1. LIVE ORDERS
+    onSnapshot(collection(db, "orders"), (snap) => {
+      const orders = snap.docs.map(d => ({ docId: d.id, ...d.data() }))
+        .sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
+      document.getElementById("statOrders").textContent = orders.length;
+      const tbody = document.getElementById("ordersBody");
+      tbody.innerHTML = "";
+
+      if (!orders.length) {
+        const tr = document.createElement("tr");
+        const td = makeCell("Waiting for orders from the mobile app...");
+        td.colSpan = 6;
+        td.className = "empty";
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+      }
+
+      orders.forEach(o => {
+        const tr = document.createElement("tr");
+        tr.appendChild(makeCell(o.orderId || o.docId, "font-family: monospace; color: #38bdf8;"));
+        tr.appendChild(makeCell(`${o.buyerName || o.userEmail || "Customer"} (${(o.role || "customer").toUpperCase()})`));
+        const itemsText = Array.isArray(o.items) ? o.items.map(i => `${i.name} x${i.qty}`).join(", ") : (o.itemsSummary || "Water Purifier");
+        tr.appendChild(makeCell(itemsText));
+        tr.appendChild(makeCell("₹" + Number(o.totalAmount || 0).toLocaleString("en-IN"), "font-weight: 700; color: #34d399;"));
+        tr.appendChild(makeCell(o.address || "Chennai"));
+
+        const tdStatus = document.createElement("td");
+        const sel = document.createElement("select");
+        ["Pending", "Confirmed", "Shipped", "Delivered"].forEach(s => {
+          const opt = document.createElement("option");
+          opt.value = s;
+          opt.textContent = s;
+          if ((o.status || "Pending") === s) opt.selected = true;
+          sel.appendChild(opt);
+        });
+        sel.onchange = () => updateDoc(doc(db, "orders", o.docId), { status: sel.value });
+        tdStatus.appendChild(sel);
+        tr.appendChild(tdStatus);
+        tbody.appendChild(tr);
+      });
+    });
+
+    // 2. LIVE DEALERS
+    onSnapshot(collection(db, "users"), (snap) => {
+      const dealers = snap.docs.map(d => ({ docId: d.id, ...d.data() })).filter(u => u.role === "dealer");
+      document.getElementById("statDealers").textContent = dealers.filter(d => !d.isApproved).length;
+      const tbody = document.getElementById("dealersBody");
+      tbody.innerHTML = "";
+
+      if (!dealers.length) {
+        const tr = document.createElement("tr");
+        const td = makeCell("No dealer accounts registered yet...");
+        td.colSpan = 5;
+        td.className = "empty";
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+      }
+
+      dealers.forEach(d => {
+        const tr = document.createElement("tr");
+        tr.appendChild(makeCell(d.name || "Dealer", "font-weight: 700;"));
+        tr.appendChild(makeCell(d.email || "-"));
+        tr.appendChild(makeCell(`${d.phone || "9876543210"} • ${d.gst || "GST-TN"}`));
+
+        const tdStat = document.createElement("td");
+        const pill = document.createElement("span");
+        pill.className = d.isApproved ? "pill pill-green" : "pill pill-amber";
+        pill.textContent = d.isApproved ? "Approved" : "Pending Approval";
+        tdStat.appendChild(pill);
+        tr.appendChild(tdStat);
+
+        const tdAct = document.createElement("td");
+        const btn = document.createElement("button");
+        btn.className = d.isApproved ? "btn btn-red" : "btn btn-green";
+        btn.textContent = d.isApproved ? "Revoke" : "Approve Dealer";
+        btn.onclick = () => updateDoc(doc(db, "users", d.docId), { isApproved: !d.isApproved });
+        tdAct.appendChild(btn);
+        tr.appendChild(tdAct);
+        tbody.appendChild(tr);
+      });
+    });
+
+    // 3. LIVE SERVICE REQUESTS
+    onSnapshot(collection(db, "serviceRequests"), (snap) => {
+      const reqs = snap.docs.map(d => ({ docId: d.id, ...d.data() }));
+      document.getElementById("statServices").textContent = reqs.length;
+      const tbody = document.getElementById("servicesBody");
+      tbody.innerHTML = "";
+
+      if (!reqs.length) {
+        const tr = document.createElement("tr");
+        const td = makeCell("No service requests booked yet...");
+        td.colSpan = 5;
+        td.className = "empty";
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+      }
+
+      reqs.forEach(r => {
+        const tr = document.createElement("tr");
+        tr.appendChild(makeCell(r.docId.slice(0, 8), "font-family: monospace;"));
+        tr.appendChild(makeCell(r.customerName || r.userEmail || "Customer"));
+        tr.appendChild(makeCell(r.issue || "RO Filter Service"));
+        tr.appendChild(makeCell(r.preferredDate || "Next Available"));
+
+        const tdStatus = document.createElement("td");
+        const sel = document.createElement("select");
+        ["Open", "Technician Assigned", "Completed"].forEach(s => {
+          const opt = document.createElement("option");
+          opt.value = s;
+          opt.textContent = s;
+          if ((r.status || "Open") === s) opt.selected = true;
+          sel.appendChild(opt);
+        });
+        sel.onchange = () => updateDoc(doc(db, "serviceRequests", r.docId), { status: sel.value });
+        tdStatus.appendChild(sel);
+        tr.appendChild(tdStatus);
+        tbody.appendChild(tr);
+      });
+    });
+
+    // 4. LIVE PRODUCTS CATALOG
+    let productsCache = [];
+    onSnapshot(collection(db, "products"), (snap) => {
+      productsCache = snap.docs.map(d => d.data()).sort((a, b) => (a.id || "").localeCompare(b.id || ""));
+      document.getElementById("statProducts").textContent = productsCache.length;
+      drawProducts(productsCache);
+    });
+
+    function drawProducts(list) {
+      const tbody = document.getElementById("productsBody");
+      tbody.innerHTML = "";
+      list.forEach(p => {
+        const tr = document.createElement("tr");
+        tr.appendChild(makeCell(p.id, "font-family: monospace; color: #94a3b8;"));
+        tr.appendChild(makeCell(p.name, "font-weight: 600;"));
+        const tdCat = document.createElement("td");
+        const pill = document.createElement("span");
+        pill.className = "pill pill-sky";
+        pill.textContent = p.category;
+        tdCat.appendChild(pill);
+        tr.appendChild(tdCat);
+        tr.appendChild(makeCell("₹" + Number(p.retailPrice).toLocaleString("en-IN")));
+        tr.appendChild(makeCell("₹" + Number(p.wholesalePrice).toLocaleString("en-IN"), "color: #34d399; font-weight: 600;"));
+        tr.appendChild(makeCell((p.stock || 50) + " units"));
+        tbody.appendChild(tr);
+      });
+    }
+
+    document.getElementById("searchBox").addEventListener("input", (e) => {
+      const q = e.target.value.toLowerCase();
+      drawProducts(productsCache.filter(p => p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q)));
+    });
+  </script>
+</body>
+</html>
